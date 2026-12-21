@@ -134,7 +134,7 @@ describe('CommentThread Component', () => {
         fireEvent.click(editBtn);
 
         const editTextarea = screen.getByDisplayValue('This is the main comment');
-        fireEvent.change(editTextarea, { target: { value: 'Updated comment text' } });
+        fireEvent.change(editTextarea, { target: { value: 'Updated comment text here now' } });
 
         const saveBtn = screen.getByRole('button', { name: 'Save' });
         fireEvent.click(saveBtn);
@@ -143,7 +143,7 @@ describe('CommentThread Component', () => {
             assert.strictEqual(mockOnCommentEdit.mock.callCount(), 1);
             const args = mockOnCommentEdit.mock.calls[0].arguments;
             assert.strictEqual(args[0], 'c1');
-            assert.strictEqual(args[1], 'Updated comment text');
+            assert.strictEqual(args[1], 'Updated comment text here now');
         });
     });
 
@@ -172,6 +172,60 @@ describe('CommentThread Component', () => {
             assert.strictEqual(mockOnCommentDelete.mock.callCount(), 1);
             assert.strictEqual(mockOnCommentDelete.mock.calls[0].arguments[0], 'c1');
         });
+    });
+
+    it('shows a warning and keeps typed text when a reply is shorter than 5 words', () => {
+        render(
+            <CommentThread
+                reviewId="rev1"
+                commentsList={mockComments}
+                session={{ user: { id: 'u1', role: 'user' } }}
+                onCommentSubmit={mockOnCommentSubmit}
+                onCommentEdit={mockOnCommentEdit}
+                onCommentDelete={mockOnCommentDelete}
+            />
+        );
+
+        const replyButtons = screen.getAllByRole('button', { name: /reply/i });
+        fireEvent.click(replyButtons[0]);
+
+        const replyInput = screen.getByPlaceholderText(/reply to Alice/i) as HTMLTextAreaElement;
+        fireEvent.change(replyInput, { target: { value: 'Too short' } });
+
+        const submitButton = screen.getAllByRole('button', { name: 'Reply' }).find(btn => btn.className.includes('bg-blue'))!;
+        fireEvent.click(submitButton);
+
+        assert.ok(screen.getByTestId('moderation-warning-modal'));
+        assert.ok(screen.getByTestId('moderation-warning-message').textContent?.includes('Comment must be at least 5 words'));
+        assert.strictEqual(replyInput.value, 'Too short');
+        assert.strictEqual(mockOnCommentSubmit.mock.callCount(), 0);
+    });
+
+    it('shows a warning and keeps typed text when an edited comment is shorter than 5 words', () => {
+        render(
+            <CommentThread
+                reviewId="rev1"
+                commentsList={mockComments}
+                session={{ user: { id: 'u1', role: 'user' } }}
+                onCommentSubmit={mockOnCommentSubmit}
+                onCommentEdit={mockOnCommentEdit}
+                onCommentDelete={mockOnCommentDelete}
+            />
+        );
+
+        const editBtn = screen.getByRole('button', { name: 'Edit Comment' });
+        fireEvent.click(editBtn);
+
+        const editTextarea = screen.getByDisplayValue('This is the main comment') as HTMLTextAreaElement;
+        fireEvent.change(editTextarea, { target: { value: 'Too short' } });
+
+        const saveBtn = screen.getByRole('button', { name: 'Save' });
+        fireEvent.click(saveBtn);
+
+        assert.ok(screen.getByTestId('moderation-warning-modal'));
+        assert.ok(screen.getByTestId('moderation-warning-message').textContent?.includes('Comment must be at least 5 words'));
+        assert.strictEqual(editTextarea.value, 'Too short');
+        assert.strictEqual(mockOnCommentEdit.mock.callCount(), 0);
     });
 
     it('alerts on reply submission error', async () => {

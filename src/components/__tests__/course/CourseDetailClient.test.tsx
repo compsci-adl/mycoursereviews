@@ -207,12 +207,12 @@ const mockReviews = [
 
 describe('CourseDetailClient Component', () => {
     beforeEach(() => {
-        (toggleLike as any).mock.mockImplementation(async () => {});
-        (deleteReview as any).mock.mockImplementation(async () => {});
-        (addComment as any).mock.mockImplementation(async () => {});
-        (updateComment as any).mock.mockImplementation(async () => {});
-        (deleteComment as any).mock.mockImplementation(async () => {});
-        (updateReview as any).mock.mockImplementation(async () => {});
+        (toggleLike as any).mock.mockImplementation(async () => ({ success: true }));
+        (deleteReview as any).mock.mockImplementation(async () => ({ success: true }));
+        (addComment as any).mock.mockImplementation(async () => ({ success: true }));
+        (updateComment as any).mock.mockImplementation(async () => ({ success: true }));
+        (deleteComment as any).mock.mockImplementation(async () => ({ success: true }));
+        (updateReview as any).mock.mockImplementation(async () => ({ success: true }));
         (voteOnCourseUpdate as any).mock.mockImplementation(async () => ({ success: true, voteData: mockUpdateVoteData }));
         
         // Mock confirm
@@ -470,6 +470,42 @@ describe('CourseDetailClient Component', () => {
             assert.strictEqual((addComment as any).mock.calls[0].arguments[0], 'rev-1');
             assert.strictEqual((addComment as any).mock.calls[0].arguments[1], 'This is my integration comment');
             assert.strictEqual((addComment as any).mock.calls[0].arguments[2], undefined);
+        });
+    });
+
+    it('keeps typed comment text and shows the server error when comment submission fails', async () => {
+        (useSession as any).mock.mockImplementation(() => ({
+            data: { user: { id: 'usr-1', name: 'John Student', role: 'user' } },
+            status: 'authenticated',
+        }));
+        (addComment as any).mock.resetCalls();
+        (addComment as any).mock.mockImplementation(async () => ({
+            success: false,
+            error: 'Unable to post comment. Please try again.',
+        }));
+
+        render(
+            <CourseDetailClient
+                course={mockCourse}
+                reviews={mockReviews}
+                stats={mockStats}
+                updateVoteData={mockUpdateVoteData}
+            />
+        );
+
+        const commentBtn = screen.getByRole('button', { name: /Comments/i });
+        fireEvent.click(commentBtn);
+
+        const commentTextarea = screen.getByPlaceholderText('Write a comment...') as HTMLTextAreaElement;
+        fireEvent.change(commentTextarea, { target: { value: 'This comment has enough words' } });
+
+        const submitBtn = screen.getByRole('button', { name: 'Add a Comment' });
+        fireEvent.click(submitBtn);
+
+        await waitFor(() => {
+            assert.strictEqual((addComment as any).mock.callCount(), 1);
+            assert.ok(screen.getByText(/Unable to post comment. Please try again./i));
+            assert.strictEqual(commentTextarea.value, 'This comment has enough words');
         });
     });
 

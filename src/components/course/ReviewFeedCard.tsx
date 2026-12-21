@@ -13,6 +13,7 @@ import {
 } from 'react-icons/fa';
 import { MdStar } from 'react-icons/md';
 import { formatLocalDate } from '@/lib/date-utils';
+import { validateCommentContent } from '@/lib/spam';
 import { Comment, CommentThread } from './CommentThread';
 import { ModerationWarningModal } from './ModerationWarningModal';
 
@@ -118,6 +119,12 @@ export const ReviewFeedCard = ({
         }
         if (!rootCommentContent.trim()) {
             setWarningMessage('Comment cannot be empty.');
+            setIsWarningOpen(true);
+            return;
+        }
+        const commentValidation = validateCommentContent(rootCommentContent);
+        if (!commentValidation.isValid) {
+            setWarningMessage(commentValidation.errorMsg || 'Comment is invalid.');
             setIsWarningOpen(true);
             return;
         }

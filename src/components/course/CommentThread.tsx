@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { clsx } from 'clsx';
 import { FaEdit, FaReply, FaTrashAlt } from 'react-icons/fa';
 import { formatLocalDate } from '@/lib/date-utils';
+import { validateCommentContent } from '@/lib/spam';
 import { ModerationWarningModal } from './ModerationWarningModal';
 
 export interface Comment {
@@ -54,6 +55,12 @@ export const CommentThread = ({
 
     const handleReplySubmit = (commentId: string) => {
         if (!replyContent.trim()) return;
+        const commentValidation = validateCommentContent(replyContent);
+        if (!commentValidation.isValid) {
+            setWarningMessage(commentValidation.errorMsg || 'Failed to submit reply');
+            setIsWarningOpen(true);
+            return;
+        }
         startActionTransition(async () => {
             try {
                 await onCommentSubmit(reviewId, replyContent, commentId);
@@ -68,6 +75,12 @@ export const CommentThread = ({
 
     const handleEditSubmit = (commentId: string) => {
         if (!editingContent.trim()) return;
+        const commentValidation = validateCommentContent(editingContent);
+        if (!commentValidation.isValid) {
+            setWarningMessage(commentValidation.errorMsg || 'Failed to edit comment');
+            setIsWarningOpen(true);
+            return;
+        }
         startActionTransition(async () => {
             try {
                 await onCommentEdit(commentId, editingContent);

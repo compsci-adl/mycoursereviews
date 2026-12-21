@@ -439,6 +439,36 @@ describe('ReviewFeedCard Component', () => {
         });
     });
 
+    it('shows a warning and keeps typed text when a comment is shorter than 5 words', () => {
+        render(
+            <ReviewFeedCard
+                review={mockReview}
+                idx={0}
+                session={{ user: { id: 'user2', role: 'user' } }}
+                onLike={mockOnLike}
+                onReviewEdit={mockOnReviewEdit}
+                onReviewDelete={mockOnReviewDelete}
+                onCommentSubmit={mockOnCommentSubmit}
+                onCommentEdit={mockOnCommentEdit}
+                onCommentDelete={mockOnCommentDelete}
+            />
+        );
+
+        const commentFeedBtn = screen.getByRole('button', { name: /Comments \(1\)/i });
+        fireEvent.click(commentFeedBtn);
+
+        const commentTextarea = screen.getByPlaceholderText('Write a comment...') as HTMLTextAreaElement;
+        fireEvent.change(commentTextarea, { target: { value: 'Too short' } });
+
+        const submitBtn = screen.getByRole('button', { name: 'Add a Comment' });
+        fireEvent.click(submitBtn);
+
+        assert.ok(screen.getByTestId('moderation-warning-modal'));
+        assert.ok(screen.getByTestId('moderation-warning-message').textContent?.includes('Comment must be at least 5 words'));
+        assert.strictEqual(commentTextarea.value, 'Too short');
+        assert.strictEqual(mockOnCommentSubmit.mock.callCount(), 0);
+    });
+
     it('alerts on comment submission failure', async () => {
         mockOnCommentSubmit = mock.fn(async () => {
             throw new Error('Comment submission failed');
@@ -461,7 +491,7 @@ describe('ReviewFeedCard Component', () => {
         const commentFeedBtn = screen.getByRole('button', { name: /Comments \(1\)/i });
         fireEvent.click(commentFeedBtn);
 
-        const commentTextarea = screen.getByPlaceholderText('Write a comment...');
+        const commentTextarea = screen.getByPlaceholderText('Write a comment...') as HTMLTextAreaElement;
         fireEvent.change(commentTextarea, { target: { value: 'This comment is going to fail' } });
 
         const submitBtn = screen.getByRole('button', { name: 'Add a Comment' });
@@ -470,6 +500,7 @@ describe('ReviewFeedCard Component', () => {
         await waitFor(() => {
             assert.ok(screen.getByTestId('moderation-warning-modal'));
             assert.ok(screen.getByTestId('moderation-warning-message').textContent?.includes('Comment submission failed'));
+            assert.strictEqual(commentTextarea.value, 'This comment is going to fail');
         });
     });
 });
