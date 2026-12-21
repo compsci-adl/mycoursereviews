@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { FaEdit, FaExternalLinkAlt, FaTrashAlt } from 'react-icons/fa';
 import { useState, useTransition } from 'react';
 import { formatLocalDate } from '@/lib/date-utils';
+import { validateCommentContent } from '@/lib/spam';
 
 export interface CommentContribution {
     id: string;
@@ -44,6 +45,11 @@ export const MyCommentsFeed = ({ comments, courseMap, onEditSave, onDeleteClick 
 
     const handleSubmit = (commentId: string) => {
         if (!editingCommentContent.trim()) return;
+        const commentValidation = validateCommentContent(editingCommentContent);
+        if (!commentValidation.isValid) {
+            setCommentError(commentValidation.errorMsg || 'Unable to update comment right now.');
+            return;
+        }
         setCommentError(null);
         startActionTransition(async () => {
             try {

@@ -27,7 +27,10 @@ export const MyReviewsClient = ({ reviews, comments, courseMap }: MyReviewsClien
 
     // Comment CRUD triggers
     const handleCommentEditSave = async (commentId: string, content: string) => {
-        await updateComment(commentId, content);
+        const res = await updateComment(commentId, content);
+        if (res && !res.success) {
+            throw new Error(res.error || 'Unable to update comment right now.');
+        }
     };
 
     const [actionError, setActionError] = useState<string | null>(null);

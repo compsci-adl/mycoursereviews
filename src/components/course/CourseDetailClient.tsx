@@ -124,16 +124,35 @@ export const CourseDetailClient = ({ course, reviews, stats, updateVoteData, def
         }
     };
 
+    const unwrapActionResult = (res: { success?: boolean; error?: string } | undefined, fallback: string) => {
+        if (res && res.success === false) {
+            throw new Error(res.error || fallback);
+        }
+    };
+
     // Review Actions
-    const handleLike = async (reviewId: string) => { await toggleLike(reviewId); };
-    const handleReviewDelete = async (reviewId: string) => { await deleteReview(reviewId); };
+    const handleLike = async (reviewId: string) => {
+        unwrapActionResult(await toggleLike(reviewId), 'Unable to update like status right now.');
+    };
+    const handleReviewDelete = async (reviewId: string) => {
+        unwrapActionResult(await deleteReview(reviewId), 'Unable to delete review right now.');
+    };
     const handleReviewEditClick = (review: Review) => { setSelectedReviewForEdit(review); onReviewEditOpen(); };
-    const handleReviewEditSave = async (formData: any) => { if (selectedReviewForEdit) await updateReview(selectedReviewForEdit.id, formData); };
+    const handleReviewEditSave = async (formData: any) => {
+        if (!selectedReviewForEdit) return;
+        unwrapActionResult(await updateReview(selectedReviewForEdit.id, formData), 'Unable to update review right now.');
+    };
 
     // Comment Actions
-    const handleCommentSubmit = async (reviewId: string, content: string, parentId?: string) => { await addComment(reviewId, content, parentId); };
-    const handleCommentEdit = async (commentId: string, content: string) => { await updateComment(commentId, content); };
-    const handleCommentDelete = async (commentId: string) => { await deleteComment(commentId); };
+    const handleCommentSubmit = async (reviewId: string, content: string, parentId?: string) => {
+        unwrapActionResult(await addComment(reviewId, content, parentId), 'Failed to add comment');
+    };
+    const handleCommentEdit = async (commentId: string, content: string) => {
+        unwrapActionResult(await updateComment(commentId, content), 'Failed to edit comment');
+    };
+    const handleCommentDelete = async (commentId: string) => {
+        unwrapActionResult(await deleteComment(commentId), 'Failed to delete comment');
+    };
 
     // Sort Reviews Feed
     const sortedReviews = [...reviews].sort((a, b) => {
